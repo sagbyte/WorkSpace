@@ -1,0 +1,161 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CAD Order Tracker</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1a1214">
+<style>
+:root{--bg:#1a1214;--c:#271b1e;--c2:#34252a;--ln:#4a363c;--t:#f6ede6;--m:#b39e98;--g:#dcb56a}
+*{box-sizing:border-box;margin:0}
+body{font:15px system-ui,sans-serif;background:var(--bg);color:var(--t);padding-bottom:96px}
+h3,.no{font-family:"Iowan Old Style",Georgia,serif}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{background:var(--c2);border:1px solid var(--ln);border-radius:10px;padding:9px 10px;width:100%}
+button{background:var(--c2);border:0;border-radius:10px;padding:9px 12px;cursor:pointer}
+:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;display:flex;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));background:#1a1214ee;backdrop-filter:blur(8px)}
+header b{color:var(--g);white-space:nowrap;align-self:center;font:600 18px Georgia,serif}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:6px 12px;scrollbar-width:none;align-items:center}
+.chip{white-space:nowrap;border-radius:99px;padding:6px 13px;background:var(--c);border:1px solid var(--ln);font-size:13px}
+.chip.on{background:var(--g);color:#2a1c05;font-weight:600;border-color:var(--g)}
+.grid{display:grid;gap:12px;padding:12px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.card{background:var(--c);border-radius:16px;display:flex;gap:12px;padding:10px;cursor:pointer;border:1px solid transparent}
+.card:hover{border-color:var(--ln)}
+.cov{width:96px;height:96px;flex:none;border-radius:12px;background:var(--c2);display:grid;place-items:center;font-size:30px;position:relative;overflow:hidden}
+.cov img,.cov video{width:100%;height:100%;object-fit:cover}
+.cov i{position:absolute;right:4px;bottom:4px;background:#000a;border-radius:6px;padding:1px 6px;font:11px system-ui}
+.badge{border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;color:#1a1214;white-space:nowrap}
+.no{color:var(--g);font-size:17px;font-weight:600}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;align-items:center;background:#211619;border-top:1px solid var(--ln);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+nav button{background:none;display:grid;font-size:20px;color:var(--m);min-width:70px}nav span{font-size:11px}nav .on{color:var(--g)}
+#add{background:var(--g);color:#2a1c05;font-size:28px;border-radius:50%;width:54px;height:54px;padding:0;margin-top:-28px;box-shadow:0 4px 16px #0009;min-width:0}
+.md{position:fixed;inset:0;background:#000b;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sh{background:var(--bg);width:100%;max-width:640px;max-height:94vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px 28px}
+.sh label{display:block;font-size:12px;color:var(--m);margin:10px 0 3px}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;margin-top:8px}
+.mg div{aspect-ratio:1;position:relative;border-radius:10px;overflow:hidden;background:var(--c2)}
+.mg img,.mg video{width:100%;height:100%;object-fit:cover}
+.mg b{position:absolute;top:3px;right:3px;background:#000a;border-radius:50%;width:24px;height:24px;text-align:center;line-height:24px}
+.vw{position:fixed;inset:0;background:#000;z-index:40;display:flex;flex-direction:column}
+.vw .top{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;gap:8px}
+.sl{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;min-height:0;scrollbar-width:none}
+.sl>div{flex:0 0 100%;scroll-snap-align:center;display:grid;place-items:center;min-height:0}
+.sl img,.sl video{max-width:100%;max-height:calc(100vh - 80px);object-fit:contain;touch-action:pan-x pinch-zoom}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px}
+.k{background:var(--c);border-radius:14px;padding:12px;text-align:center;font-size:13px;color:var(--m);cursor:pointer}
+.k b{font:600 28px Georgia,serif;display:block;color:var(--t)}
+.pn{background:var(--c);margin:0 12px 12px;border-radius:16px;padding:14px}
+.pn h3{font-size:16px;margin-bottom:6px}
+.br{height:8px;border-radius:5px;background:var(--c2);overflow:hidden;display:flex;margin-top:4px}.br i{display:block;height:100%}
+.row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--ln);cursor:pointer}
+</style></head><body>
+<header><b>CAD Orders</b><input id=q placeholder="Search no, party, design…"><button id=gear aria-label=Settings>⚙</button></header>
+<main id=main></main>
+<nav><button data-v=dash>📊<span>Dashboard</span></button><button id=add aria-label="New order">＋</button><button data-v=orders>📋<span>Orders</span></button></nav>
+<script>
+const $=s=>document.querySelector(s),E=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ST={order:['Order','#6fb6ff'],progress:['In Progress','#ffb84d'],done:['Completed','#5fd08a'],scrap:['Scrapped','#ef6a61']};
+let S=Object.assign({prefix:'JC-',next:1,pad:4,cats:['Ring','Pendant','Earring','Bangle','Bracelet','Necklace','Chain','Mangalsutra','Nosepin','Other']},JSON.parse(localStorage.cs||'{}'));
+const save=()=>localStorage.cs=JSON.stringify(S);
+let db,O=[],view='orders',F={party:'',st:'',cat:'',q:''};
+const rq=r=>new Promise((y,n)=>{r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)});
+const os=m=>db.transaction('o',m).objectStore('o'),all=()=>rq(os('readonly').getAll()),put=o=>rq(os('readwrite').put(o));
+const uid=()=>Math.random().toString(36).slice(2,10),today=()=>new Date().toISOString().slice(0,10),sleep=t=>new Promise(r=>setTimeout(r,t));
+const genNo=()=>S.prefix+String(S.next).padStart(S.pad,'0');
+const urls={},url=m=>urls[m.id]||(urls[m.id]=URL.createObjectURL(m.blob)),isV=m=>m.blob.type.startsWith('video');
+const late=o=>o.due&&o.due<today()&&o.st!='done'&&o.st!='scrap';
+const parties=()=>[...new Set(O.map(o=>o.party).filter(Boolean))].sort();
+const sum=x=>x.order+x.progress+x.done;
+function render(){document.querySelectorAll('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v==view));view=='dash'?dash():list()}
+const chip=(k,v,l)=>`<button class="chip ${F[k]==v?'on':''}" data-k="${k}" data-v="${esc(v)}">${l}</button>`;
+function list(){
+const L=F.q.toLowerCase(),rows=O.filter(o=>(F.st?o.st==F.st:o.st!='scrap')&&(!F.party||o.party==F.party)&&(!F.cat||o.cat==F.cat)&&(!L||[o.no,o.party,o.title,o.cat,o.note,o.metal,o.stone].join(' ').toLowerCase().includes(L))).sort((a,b)=>b.created-a.created);
+const m=$('#main');
+m.innerHTML=`<div class=chips>${chip('party','','All parties')}${parties().map(p=>chip('party',p,esc(p))).join('')}</div>
+<div class=chips>${chip('st','','Active')}${Object.entries(ST).map(([k,v])=>chip('st',k,`${v[0]} (${O.filter(o=>o.st==k).length})`)).join('')}</div>
+<div class=chips><select id=fc style="width:auto"><option value="">All categories</option>${S.cats.map(c=>`<option ${F.cat==c?'selected':''}>${esc(c)}</option>`).join('')}</select><span style="color:var(--m);font-size:13px">${rows.length} shown</span></div><div class=grid></div>`;
+const g=m.querySelector('.grid');
+if(!rows.length)g.innerHTML='<p style="color:var(--m);padding:30px;text-align:center;grid-column:1/-1">No orders here yet. Tap ＋ to add your first order.</p>';
+rows.forEach(o=>{const c=E('div','card'),s=ST[o.st],f=o.media[0];
+c.innerHTML=`<div class=cov>${f?(isV(f)?`<video src="${url(f)}#t=0.1" preload=metadata muted></video>`:`<img src="${url(f)}">`)+`<i>${o.media.length}</i>`:'💍'}</div>
+<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:6px;align-items:center"><span class=no>${esc(o.no)}</span><span class=badge style="background:${s[1]}">${s[0]}</span></div>
+<div style="font-weight:600;margin-top:2px">${esc(o.party)||'No party'}</div>
+<div style="color:var(--m);font-size:13px">${esc(o.cat)}${o.title?' · '+esc(o.title):''}</div>
+${o.due?`<div style="font-size:12px;margin-top:3px;color:${late(o)?'#ff7b72':'var(--m)'}">Due ${o.due}${late(o)?' · overdue':''}</div>`:''}
+<select class=qs style="margin-top:6px;padding:4px 8px;font-size:13px;width:auto">${Object.entries(ST).map(([k,v])=>`<option value=${k} ${k==o.st?'selected':''}>${v[0]}</option>`).join('')}</select></div>`;
+c.querySelector('.cov').onclick=e=>{e.stopPropagation();f?viewer(o.media,0,o.no):edit(o.id)};
+const qs=c.querySelector('.qs');qs.onclick=e=>e.stopPropagation();qs.onchange=()=>setSt(o,qs.value);
+c.onclick=()=>edit(o.id);g.append(c)})}
+async function setSt(o,v){if(v=='scrap'){const r=prompt('Why is this order scrapped?',o.reason||'');if(r===null)return render();o.reason=r}o.st=v;await put(o);render()}
+function dash(){
+const A=O.filter(o=>o.st!='scrap'),n=k=>O.filter(o=>o.st==k).length,od=O.filter(late).length,wk=new Date(Date.now()+7*864e5).toISOString().slice(0,10);
+const k=(t,v,c,go)=>`<div class=k data-go="${go}" style="border-top:3px solid ${c}"><b>${v}</b>${t}</div>`;
+const grp=key=>{const m={};A.forEach(o=>{const g=o[key]||'—';(m[g]=m[g]||{order:0,progress:0,done:0})[o.st]++});const mx=Math.max(1,...Object.values(m).map(sum));
+return Object.entries(m).sort((a,b)=>sum(b[1])-sum(a[1])).map(([g,x])=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(g)}</span><span style="color:var(--m)">${x.order} / ${x.progress} / ${x.done}</span></div><div class=br style="width:${sum(x)/mx*100}%">${['order','progress','done'].map(s=>`<i style="flex:${x[s]};background:${ST[s][1]}"></i>`).join('')}</div></div>`).join('')||'<small style="color:var(--m)">No data yet</small>'};
+const soon=A.filter(o=>o.due&&o.st!='done'&&o.due<=wk).sort((a,b)=>a.due<b.due?-1:1);
+const rate=A.length?Math.round(n('done')/A.length*100):0;
+$('#main').innerHTML=`<div class=kp>${k('Orders',n('order'),ST.order[1],'order')}${k('In progress',n('progress'),ST.progress[1],'progress')}${k('Completed',n('done'),ST.done[1],'done')}${k('Scrapped',n('scrap'),ST.scrap[1],'scrap')}${k('Overdue',od,'#ff7b72','')}${k('Total active',A.length,'var(--g)','')}</div>
+<div class=pn><h3>Completion rate: ${rate}%</h3><div class=br style="height:10px"><i style="width:${rate}%;background:${ST.done[1]}"></i></div></div>
+<div class=pn><h3>Due this week and overdue</h3>${soon.map(o=>`<div class=row data-id="${o.id}"><span><span class=no>${esc(o.no)}</span> ${esc(o.party)}</span><span style="color:${late(o)?'#ff7b72':'var(--m)'}">${o.due}</span></div>`).join('')||'<small style="color:var(--m)">Nothing due soon.</small>'}</div>
+<div class=pn><h3>By party</h3><small style="color:var(--m)">Order / In progress / Completed</small>${grp('party')}</div>
+<div class=pn><h3>By category</h3>${grp('cat')}</div>`}
+function modal(h){const m=E('div','md',`<div class=sh>${h}</div>`);m.onclick=e=>{if(e.target==m)m.remove()};document.body.append(m);return m}
+async function edit(id,files){
+const isNew=!id,d=isNew?{id:uid(),no:genNo(),party:'',cat:S.cats[0]||'',title:'',metal:'',wt:'',size:'',stone:'',due:'',st:'order',note:'',reason:'',media:[],created:Date.now()}:{...O.find(o=>o.id==id)};
+d.media=[...d.media];(files||[]).forEach(f=>d.media.push({id:uid(),name:f.name,blob:f}));
+const cats=[...new Set([...S.cats,d.cat])].filter(Boolean);
+const m=modal(`<div style="display:flex;justify-content:space-between;align-items:center"><h3>${isNew?'New order':'Edit order'}</h3><button class=x>✕</button></div>
+<div class=r2><div><label>Order number (editable)</label><input id=fno></div><div><label>Status</label><select id=fst>${Object.entries(ST).map(([k,v])=>`<option value=${k}>${v[0]}</option>`).join('')}</select></div></div>
+<label>Party / customer</label><input id=fp list=pl><datalist id=pl>${parties().map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
+<div class=r2><div><label>Category</label><select id=fc2>${cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div><div><label>Design name</label><input id=ft></div></div>
+<div class=r2><div><label>Metal / purity</label><input id=fm placeholder="22K gold"></div><div><label>Weight (g)</label><input id=fw inputmode=decimal></div></div>
+<div class=r2><div><label>Size</label><input id=fs></div><div><label>Stones</label><input id=fk></div></div>
+<div class=r2><div><label>Due date</label><input type=date id=fd></div><div id=rw><label>Scrap reason</label><input id=fr></div></div>
+<label>Notes / description</label><textarea id=fn rows=3></textarea>
+<label>Photos and videos</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button id=up>📎 Add files</button><button id=dla>⬇ Download all</button></div><input type=file id=fi accept="image/*,video/*" multiple hidden><div class=mg></div>
+<div style="display:flex;gap:8px;margin-top:16px"><button id=sv style="flex:1;background:var(--g);color:#2a1c05;font-weight:700">Save order</button>${isNew?'':'<button id=dl style="color:#ff7b72">Delete</button>'}</div>`);
+const q=s=>m.querySelector(s),fld={fno:'no',fst:'st',fp:'party',fc2:'cat',ft:'title',fm:'metal',fw:'wt',fs:'size',fk:'stone',fd:'due',fr:'reason',fn:'note'};
+Object.entries(fld).forEach(([i,k])=>q('#'+i).value=d[k]||'');
+const rw=()=>q('#rw').style.display=q('#fst').value=='scrap'?'':'none';rw();q('#fst').onchange=rw;
+const draw=()=>{const g=q('.mg');g.innerHTML='';d.media.forEach((x,i)=>{const t=E('div','',(isV(x)?`<video src="${url(x)}#t=0.1" preload=metadata muted></video>`:`<img src="${url(x)}">`)+'<b>×</b>');t.onclick=()=>viewer(d.media,i,d.no);t.querySelector('b').onclick=e=>{e.stopPropagation();d.media.splice(i,1);draw()};g.append(t)})};draw();
+q('.x').onclick=()=>m.remove();q('#up').onclick=()=>q('#fi').click();
+q('#fi').onchange=e=>{[...e.target.files].forEach(f=>d.media.push({id:uid(),name:f.name,blob:f}));e.target.value='';draw()};
+q('#dla').onclick=()=>downloadAll(d.media,q('#fno').value);
+q('#sv').onclick=async()=>{const no=q('#fno').value.trim();if(!no)return alert('Order number is required.');
+if(O.some(o=>o.id!=d.id&&o.no==no)&&!confirm('This order number already exists. Save anyway?'))return;
+if(isNew&&no==genNo()){S.next++;save()}
+Object.entries(fld).forEach(([i,k])=>d[k]=q('#'+i).value.trim());if(d.st!='scrap')d.reason='';
+await put(d);const j=O.findIndex(o=>o.id==d.id);j<0?O.push(d):O[j]=d;m.remove();render()};
+if(!isNew)q('#dl').onclick=async()=>{if(!confirm('Delete this order and its files permanently? To keep a record, set status to Scrapped instead.'))return;await rq(os('readwrite').delete(d.id));O=O.filter(o=>o.id!=d.id);m.remove();render()}}
+function dlFile(x,no,i){const a=E('a');a.href=url(x);a.download=`${no}_${i+1}_${x.name||'file'}`;document.body.append(a);a.click();a.remove()}
+async function downloadAll(ms,no){if(!ms.length)return alert('No files to download.');for(let i=0;i<ms.length;i++){dlFile(ms[i],no,i);await sleep(500)}}
+function viewer(ms,i,no){
+const v=E('div','vw',`<div class=top><b id=ct></b><span><button id=pv>‹</button> <button id=nx>›</button> <button id=dw>⬇ Save</button> <button id=cl>✕</button></span></div><div class=sl></div>`),sl=v.querySelector('.sl');
+ms.forEach(x=>sl.append(E('div','',isV(x)?`<video src="${url(x)}" controls playsinline></video>`:`<img src="${url(x)}">`)));
+let cur=i;const go=n=>sl.scrollTo({left:Math.max(0,Math.min(ms.length-1,n))*sl.clientWidth,behavior:'smooth'});
+const upd=()=>{cur=Math.round(sl.scrollLeft/sl.clientWidth);v.querySelector('#ct').textContent=`${no} · ${cur+1} / ${ms.length}`;sl.querySelectorAll('video').forEach((e,j)=>j!=cur&&e.pause())};
+const key=e=>{if(e.key=='ArrowRight')go(cur+1);if(e.key=='ArrowLeft')go(cur-1);if(e.key=='Escape')close()};
+const close=()=>{sl.querySelectorAll('video').forEach(e=>e.pause());document.removeEventListener('keydown',key);v.remove()};
+v.querySelector('#pv').onclick=()=>go(cur-1);v.querySelector('#nx').onclick=()=>go(cur+1);v.querySelector('#cl').onclick=close;v.querySelector('#dw').onclick=()=>dlFile(ms[cur],no,cur);
+sl.onscroll=upd;document.addEventListener('keydown',key);document.body.append(v);sl.scrollLeft=i*sl.clientWidth;upd()}
+const b64=b=>new Promise(y=>{const r=new FileReader();r.onload=()=>y(r.result);r.readAsDataURL(b)});
+async function exp(){const data={S,O:await Promise.all(O.map(async o=>({...o,media:await Promise.all(o.media.map(async x=>({id:x.id,name:x.name,d:await b64(x.blob)})))})))};
+const a=E('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='cad-orders-backup-'+today()+'.json';a.click()}
+async function imp(f){const j=JSON.parse(await f.text());Object.assign(S,j.S);save();for(const o of j.O){o.media=await Promise.all(o.media.map(async x=>({id:x.id,name:x.name,blob:await(await fetch(x.d)).blob()})));await put(o)}O=await all();render()}
+function settings(){const m=modal(`<div style="display:flex;justify-content:space-between"><h3>Settings</h3><button class=x>✕</button></div>
+<div class=r2><div><label>Number prefix</label><input id=sp></div><div><label>Next number</label><input id=sn type=number min=1></div></div>
+<label>Digits (padding)</label><input id=sd type=number min=1 max=8>
+<label>Categories (comma separated)</label><textarea id=sc rows=3></textarea>
+<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button id=sv style="background:var(--g);color:#2a1c05;font-weight:700">Save settings</button><button id=ex>⬇ Backup all</button><button id=im>⬆ Restore backup</button></div><input type=file id=fi accept=.json hidden>
+<p style="color:var(--m);font-size:12px;margin-top:12px">Everything is stored on this device and works offline. Take a backup regularly. Install the app from your browser menu to share files from WhatsApp straight into a new order.</p>`);
+const q=s=>m.querySelector(s);q('#sp').value=S.prefix;q('#sn').value=S.next;q('#sd').value=S.pad;q('#sc').value=S.cats.join(', ');
+q('.x').onclick=()=>m.remove();q('#ex').onclick=exp;q('#im').onclick=()=>q('#fi').click();q('#fi').onchange=e=>e.target.files[0]&&imp(e.target.files[0]).then(()=>m.remove());
+q('#sv').onclick=()=>{S.prefix=q('#sp').value;S.next=+q('#sn').value||1;S.pad=+q('#sd').value||4;S.cats=q('#sc').value.split(',').map(s=>s.trim()).filter(Boolean);save();m.remove();render()}}
+$('#q').oninput=e=>{F.q=e.target.value;view='orders';render()};
+$('#gear').onclick=settings;$('#add').onclick=()=>edit();
+document.querySelectorAll('nav [data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
+$('#main').addEventListener('click',e=>{const c=e.target.closest('.chip'),k=e.target.closest('.k'),r=e.target.closest('.row');
+if(c){F[c.dataset.k]=c.dataset.v;render()}else if(k&&k.dataset.go){F.st=k.dataset.go;F.party='';view='orders';render()}else if(r)edit(r.dataset.id)});
+$('#main').addEventListener('change',e=>{if(e.target.id=='fc'){F.cat=e.target.value;render()}});
+(async()=>{db=await rq(Object.assign(indexedDB.open('cadtrack',1),{onupgradeneeded(e){e.target.result.createObjectStore('o',{keyPath:'id'})}}));
+O=await all();render();
+if(location.search.includes('shared')){const c=await caches.open('share'),fs=[];for(const k of await c.keys()){const r=await c.match(k);fs.push(new File([await r.blob()],r.headers.get('x-name')||'shared',{type:r.headers.get('content-type')||''}));await c.delete(k)}history.replaceState(0,'',location.pathname);if(fs.length)edit(null,fs)}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')})();
+</script></body></html>
