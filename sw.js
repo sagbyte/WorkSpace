@@ -1,4 +1,4 @@
-const C='cad-orders-v1';
+const C='cad-orders-v2';
 addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.json'])).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(clients.claim()));
 addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);
